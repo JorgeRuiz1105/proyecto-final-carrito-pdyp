@@ -1,0 +1,10 @@
+# torch y torchvision ya vienen en la imagen base (PyTorch 2.2 + CUDA 12.1)
+numpy==1.26.4
+efficientnet_pytorch==0.7.1
+openai-clip==1.0.1
+ftfy
+regex
+huggingface_hub>=0.23
+fastapi>=0.110,<1.0
+uvicorn>=0.29
+pillow>=10.0

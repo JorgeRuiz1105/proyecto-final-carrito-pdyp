@@ -1,0 +1,73 @@
+name: carrito-ia
+
+services:
+  micro-ros-agent:
+    image: microros/micro-ros-agent:humble
+    command: udp4 --port 8888 -v4
+    ports:
+      - "8888:8888/udp"
+    restart: unless-stopped
+
+  ros-bridge:
+    build: ./ros-bridge
+    ports:
+      - "8000:8000"
+    environment:
+      LINEAR_SPEED: ${LINEAR_SPEED:-0.8}
+      ANGULAR_SPEED: ${ANGULAR_SPEED:-0.8}
+      CM_PER_SEC: ${CM_PER_SEC:-20.0}
+      DEG_PER_SEC: ${DEG_PER_SEC:-90.0}
+      MAX_CM: "200"
+      MAX_DEG: "360"
+      OBSTACLE_STOP_CM: ${OBSTACLE_STOP_CM:-15}
+      SIMULATION: ${SIMULATION:-0}
+    depends_on:
+      - micro-ros-agent
+    restart: unless-stopped
+
+  omnivla:
+    build: ./omnivla
+    ports:
+      - "8003:8003"
+    environment:
+      DEVICE: ${OMNIVLA_DEVICE:-}
+    volumes:
+      - omnivla-models:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    ports:
+      - "8080:8080"
+    env_file: .env
+    environment:
+      BRIDGE_URL: http://ros-bridge:8000
+      OMNIVLA_URL: http://omnivla:8003
+    depends_on:
+      - ros-bridge
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  omnivla-models:
+
+# Subred fija para no chocar con la del hotspot y poder llegar a la cámara del celular
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24

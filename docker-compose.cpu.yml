@@ -1,0 +1,6 @@
+# Sin GPU: docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d --build
+services:
+  omnivla:
+    deploy: !reset {}
+    environment:
+      DEVICE: cpu
